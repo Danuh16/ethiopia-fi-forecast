@@ -41,7 +41,7 @@ def ref():
 
 def test_all_datasets_load(raw, enriched, ref):
     assert len(raw) == 57
-    assert len(enriched) == 86
+    assert len(enriched) == 87
     assert len(ref) > 0
 
 

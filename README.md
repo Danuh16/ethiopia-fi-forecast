@@ -17,8 +17,13 @@ institutions, mobile money operators, and the National Bank of Ethiopia.
 | Task | Description | State |
 |------|-------------|-------|
 | **Task 1** | Data exploration & enrichment | ✅ Done |
-| Task 2+ | Modelling & forecasting (Access / Usage, 2025–2027) | ⬜ Upcoming |
+| **Task 2** | Exploratory data analysis | ✅ Done |
+| Task 3+ | Modelling & forecasting (Access / Usage, 2025–2027) | ⬜ Upcoming |
 | Task | Interactive dashboard | 🟡 Baseline in `dashboard/app.py` |
+
+**Task 2 outputs:** `notebooks/02_eda.ipynb`, 13 figures in `reports/figures/`,
+[`reports/eda_key_insights.md`](reports/eda_key_insights.md) (7 insights) and
+[`reports/data_quality_assessment.md`](reports/data_quality_assessment.md).
 
 ## The unified data schema
 
@@ -46,7 +51,7 @@ events_affecting_pillar(df, "ACCESS")   # what drives Access, joined to event de
 |------|---------|-------------|
 | `data/raw/ethiopia_fi_unified_data.csv` | 57 | Starter (30 obs, 10 events, 14 impact_links, 3 targets) |
 | `data/raw/reference_codes.csv` | 71 | Valid codes for every categorical field |
-| `data/processed/ethiopia_fi_enriched.csv` | 86 | Starter + 29 Task-1 enrichment records |
+| `data/processed/ethiopia_fi_enriched.csv` | 87 | Starter + 30 enrichment records |
 
 Everything is produced reproducibly by `scripts/generate_dataset.py`.
 Enrichment provenance is documented in [`data_enrichment_log.md`](data_enrichment_log.md).

@@ -5,7 +5,11 @@
 **Collection date:** 2026-07-20
 **Datasets:**
 - `data/raw/ethiopia_fi_unified_data.csv` — starter (57 records)
-- `data/processed/ethiopia_fi_enriched.csv` — starter + enrichment (86 records)
+- `data/processed/ethiopia_fi_enriched.csv` — starter + enrichment (87 records)
+
+> **Task-2 addendum:** `REC_0050` (Account Ownership 14%, Findex 2011, high
+> confidence) was added during EDA to complete the 2011–2024 Access trajectory,
+> bringing the total to **30 enrichment records / 17 observations**.
 
 All records are produced reproducibly by `scripts/generate_dataset.py`.
 
