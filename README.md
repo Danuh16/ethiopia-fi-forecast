@@ -17,8 +17,9 @@ institutions, mobile money operators, and the National Bank of Ethiopia.
 | Task | Description | State |
 |------|-------------|-------|
 | **Task 1** | Data exploration & enrichment | ✅ Done |
-| Task 2+ | Modelling & forecasting (Access / Usage, 2025–2027) | ⬜ Upcoming |
-| Task | Interactive dashboard | 🟡 Baseline in `dashboard/app.py` |
+| **Task 3** | Event-impact modelling (`src/impact_model.py`) | ✅ Done |
+| **Task 4** | Forecasting Access & Usage 2025–2027 (`src/forecast.py`) | ✅ Done |
+| **Task 5** | Interactive dashboard (`dashboard/app.py`) | ✅ Done |
 
 ## The unified data schema
 
@@ -67,7 +68,7 @@ ethiopia-fi-forecast/
 │   ├── generate_dataset.py           # builds all CSVs (source of truth)
 │   └── build_notebook.py             # regenerates the exploration notebook
 ├── src/data_loader.py                # load + explore helpers
-├── dashboard/app.py                  # Streamlit dashboard (baseline)
+├── dashboard/app.py                  # Streamlit dashboard (Task 5, four pages)
 ├── tests/test_data_integrity.py      # schema-integrity tests
 ├── models/  reports/figures/         # (populated in later tasks)
 ├── requirements.txt
@@ -82,8 +83,32 @@ pip install -r requirements.txt
 python scripts/generate_dataset.py     # (re)build data/raw + data/processed
 python -m pytest tests/ -v             # 13 schema-integrity tests
 python -m src.data_loader              # print dataset summaries
-streamlit run dashboard/app.py         # explore interactively
+streamlit run dashboard/app.py         # launch the interactive dashboard
 ```
+
+## Dashboard (Task 5)
+
+An interactive Streamlit app for exploring the data, event impacts and forecasts.
+
+**Run it locally:**
+
+```bash
+pip install -r requirements.txt        # needs streamlit + plotly
+streamlit run dashboard/app.py         # opens http://localhost:8501
+```
+
+Four pages (sidebar navigation), all charts interactive (Plotly — hover, zoom, pan):
+
+| Page | What it shows |
+|------|---------------|
+| **Overview** | Metric cards (Access 49%, Usage 35%, mobile-money 9%, all with trend deltas), a **P2P/ATM crossover gauge** (1.08× — digital P2P overtook ATM cash in FY2024/25) and annualised growth-rate highlights across all multi-point indicators |
+| **Trends** | Time-series explorer with indicator multiselect, **date-range slider**, event overlay markers, index-to-100 normalisation, and a **channel comparison** view (P2P vs ATM counts/values, Telebirr vs M-Pesa users) |
+| **Forecasts** | Forecast charts with **95% prediction intervals**, a **trend-model selector** (logistic / linear / log-linear), event-overlay toggle, horizon slider (2027–2030), forecast table and projected milestones |
+| **Inclusion Projections** | **Scenario selector** (pessimistic / base / optimistic), projections for both pillars with the scenario band, progress toward the **60% consortium target** (and NFIS-II 70%), and answers to the consortium's key questions |
+
+Data download buttons (CSV) are available in the sidebar (full dataset), on
+Trends (selected series), Forecasts (forecast table) and Projections (scenario
+table).
 
 ## Enrichment at a glance (Task 1)
 
