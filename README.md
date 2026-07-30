@@ -20,6 +20,7 @@ institutions, mobile money operators, and the National Bank of Ethiopia.
 | **Task 3** | Event-impact modelling (`src/impact_model.py`) | ✅ Done |
 | **Task 4** | Forecasting Access & Usage 2025–2027 (`src/forecast.py`) | ✅ Done |
 | **Task 5** | Interactive dashboard (`dashboard/app.py`) | ✅ Done |
+| **Final report** | Blog-post report, PDF (`reports/Final_Report.pdf`) | ✅ Done |
 
 ## The unified data schema
 
@@ -84,7 +85,19 @@ python scripts/generate_dataset.py     # (re)build data/raw + data/processed
 python -m pytest tests/ -v             # 13 schema-integrity tests
 python -m src.data_loader              # print dataset summaries
 streamlit run dashboard/app.py         # launch the interactive dashboard
+python scripts/build_final_report.py   # rebuild reports/Final_Report.pdf
 ```
+
+## Final report
+
+The end-to-end story — executive summary, data & methodology, EDA insights,
+event-impact model, forecasts with uncertainty, dashboard walkthrough
+(with screenshots) and limitations — is written as a Medium-style blog post:
+
+- **Markdown (Medium-ready):** [`reports/final_report.md`](reports/final_report.md)
+- **PDF:** `reports/Final_Report.pdf` — regenerate with
+  `python scripts/build_final_report.py` (needs `markdown` + `playwright`
+  with Chromium: `playwright install chromium`)
 
 ## Dashboard (Task 5)
 

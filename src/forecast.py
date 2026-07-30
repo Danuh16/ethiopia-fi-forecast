@@ -75,17 +75,71 @@ def _lin_pi(x, y, x0, alpha=0.05):
     return y0, y0 - t * se, y0 + t * se, (a, b)
 
 
+def _logit(p):
+    """% (0-100) -> log-odds, clipped off the exact bounds for numerical safety."""
+    p = np.clip(np.asarray(p, float) / 100.0, 1e-6, 1 - 1e-6)
+    return np.log(p / (1 - p))
+
+
+def _expit(z):
+    """log-odds -> % (0-100)."""
+    return 100.0 / (1.0 + np.exp(-np.asarray(z, float)))
+
+
+def rate_pi(series: pd.Series, years=FORECAST_YEARS, center=None,
+            alpha=0.05) -> pd.DataFrame:
+    """Bounded 95% prediction interval for a rate that lives in [0, 100].
+
+    The OLS prediction-interval half-width is computed in **logit (log-odds)
+    space**, so back-transforming keeps the band inside [0, 100] and lets it be
+    asymmetric near the bounds. A raw-percentage interval instead spills past
+    0/100 for very sparse series — Usage has only n=3 points (dof=1, t≈12.7), so
+    its raw 95% PI is ±77pp and clamps to a useless flat 0–100 band. In logit
+    space the band stays deliberately wide for tiny n (honest about the data)
+    but is never degenerate.
+
+    ``center`` (year->value of the displayed trend line) recentres the band on
+    that line so it brackets the plotted forecast; without it the logit-linear
+    fit's own mean is used. The point forecast (``mean``) is unaffected.
+    """
+    x = np.asarray(series.index, float)
+    z = _logit(series.values)
+    b, a = np.polyfit(x, z, 1)
+    zhat = a + b * x
+    n = len(x)
+    dof = max(n - 2, 1)
+    s2 = np.sum((z - zhat) ** 2) / dof
+    xbar = x.mean()
+    Sxx = np.sum((x - xbar) ** 2)
+    yrs = np.asarray(list(years), float)
+    se = np.sqrt(s2 * (1 + 1 / n + (yrs - xbar) ** 2 / Sxx))
+    half = stats.t.ppf(1 - alpha / 2, dof) * se
+    zc = _logit(center) if center is not None else (a + b * yrs)
+    return pd.DataFrame({"lo95": _expit(zc - half), "hi95": _expit(zc + half)},
+                        index=list(years))
+
+
 def linear_forecast(series: pd.Series, years=FORECAST_YEARS) -> pd.DataFrame:
-    """Linear trend continuation with 95% prediction intervals."""
-    mean, lo, hi, (a, b) = _lin_pi(series.index, series.values, years)
-    return pd.DataFrame({"year": years, "mean": mean, "lo95": lo, "hi95": hi}).set_index("year")
+    """Linear trend continuation with a bounded 95% prediction interval.
+
+    The mean is a plain linear-in-time fit; the PI is computed in logit space
+    (see ``rate_pi``) so it respects the [0, 100] rate bounds instead of
+    clamping flat for sparse series."""
+    mean, _, _, (a, b) = _lin_pi(series.index, series.values, years)
+    pi = rate_pi(series, years, center=mean)
+    return pd.DataFrame({"year": list(years), "mean": mean,
+                         "lo95": pi["lo95"].values,
+                         "hi95": pi["hi95"].values}).set_index("year")
 
 
 def loglinear_forecast(series: pd.Series, years=FORECAST_YEARS) -> pd.DataFrame:
-    """Exponential trend: fit log(y)~year, PI computed in log space then exp'd."""
-    mean, lo, hi, _ = _lin_pi(series.index, np.log(series.values), years)
-    return pd.DataFrame({"year": years, "mean": np.exp(mean),
-                         "lo95": np.exp(lo), "hi95": np.exp(hi)}).set_index("year")
+    """Exponential trend: mean from log(y)~year; bounded PI via ``rate_pi``."""
+    mean_log, _, _, _ = _lin_pi(series.index, np.log(series.values), years)
+    mean = np.exp(mean_log)
+    pi = rate_pi(series, years, center=mean)
+    return pd.DataFrame({"year": list(years), "mean": mean,
+                         "lo95": pi["lo95"].values,
+                         "hi95": pi["hi95"].values}).set_index("year")
 
 
 def logistic_forecast(series: pd.Series, years=FORECAST_YEARS,
@@ -174,24 +228,22 @@ def build_scenarios(df: pd.DataFrame, code: str, years=FORECAST_YEARS) -> pd.Dat
 
     out = pd.DataFrame({"pessimistic": pess, "base": base, "optimistic": opt}, index=years)
     out = out.clip(lower=0.0, upper=100.0)                     # rates live in [0, 100]
-    # base model's statistical prediction interval, clipped to the physical [0,100]
-    base_pi = (logistic_pi_proxy(s, years) if code == "ACC_OWNERSHIP"
-               else linear_forecast(s, years)[["lo95", "hi95"]])
-    out["base_lo95"] = np.clip(base_pi["lo95"].values, 0, 100)
-    out["base_hi95"] = np.clip(base_pi["hi95"].values, 0, 100)
+    # base model's 95% prediction interval, computed in logit space so it is
+    # bounded to [0,100] by construction and recentred on the base trend line
+    base_pi = rate_pi(s, years, center=base_trend.values)
+    out["base_lo95"] = base_pi["lo95"].values
+    out["base_hi95"] = base_pi["hi95"].values
     out.attrs["last_obs"] = (LAST_OBS_YEAR, last)
     return out
 
 
 def logistic_pi_proxy(series: pd.Series, years=FORECAST_YEARS) -> pd.DataFrame:
-    """Uncertainty band for the logistic base: linear-regression PI recentred on the
-    logistic mean (the nonlinear fit has no closed-form PI, so we borrow the linear
-    model's interval *width* — a documented approximation)."""
-    lin = linear_forecast(series, years)
+    """Uncertainty band for the logistic base: the nonlinear fit has no closed-form
+    PI, so we borrow the logit-space prediction interval (see ``rate_pi``) and
+    recentre it on the logistic mean — a documented approximation that stays
+    bounded to [0, 100]."""
     log = logistic_forecast(series, years)["mean"]
-    half = (lin["hi95"] - lin["lo95"]) / 2
-    return pd.DataFrame({"lo95": log.values - half.values,
-                         "hi95": log.values + half.values}, index=years)
+    return rate_pi(series, years, center=log.values)
 
 
 def forecast_table(df: pd.DataFrame, code: str, years=FORECAST_YEARS) -> pd.DataFrame:
